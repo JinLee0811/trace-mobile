@@ -23,6 +23,8 @@ export type Entry = {
   diaries: Diary[];
   note?: string;
   walkImage?: ImageSourcePropType;
+  walkDistanceKm?: number;
+  walkDurationMin?: number;
 };
 
 export type Pet = {

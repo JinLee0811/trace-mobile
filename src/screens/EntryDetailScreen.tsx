@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RouteProp, useRoute } from "@react-navigation/native";
 import { useDiary } from "../store/DiaryContext";
+import { AppHeader } from "../components/AppHeader";
 import { colors, spacing, typography } from "../theme";
 import { Perspective } from "../types";
 import { RootStackParamList } from "../navigation/types";
@@ -43,6 +44,7 @@ export const EntryDetailScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <AppHeader title='Entry' />
         <ScrollView
           horizontal
           pagingEnabled

@@ -37,7 +37,7 @@ export const CreateEntryScreen = () => {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <AppHeader title='New Entry' subtitle='Start with a quiet memory.' />
+        <AppHeader title='New Entry' />
 
         <View style={styles.photoGrid}>
           {photos.map((photo, index) => (
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   photoItem: {
     width: "31%",
     aspectRatio: 1,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: colors.chip,
     marginBottom: spacing.sm,
   },

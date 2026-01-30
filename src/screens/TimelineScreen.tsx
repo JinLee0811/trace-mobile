@@ -31,16 +31,10 @@ export const TimelineScreen = () => {
         ListHeaderComponent={
           <View style={styles.header}>
             <AppHeader title='Timeline' />
-            <View style={styles.statsCard}>
-              <View style={styles.statBlock}>
-                <Text style={styles.statValue}>{entries.length}</Text>
-                <Text style={styles.statLabel}>DAYS</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.statBlock}>
-                <Text style={styles.statValue}>{entries.length}</Text>
-                <Text style={styles.statLabel}>MEMORIES</Text>
-              </View>
+            <View style={styles.statsRow}>
+              <Text style={styles.statsText}>Days · {entries.length}</Text>
+              <Text style={styles.statsDot}>·</Text>
+              <Text style={styles.statsText}>Memories · {entries.length}</Text>
             </View>
           </View>
         }
@@ -54,7 +48,6 @@ export const TimelineScreen = () => {
           </Pressable>
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListFooterComponent={<Text style={styles.footerText}>Time passes. Moments stay.</Text>}
       />
     </SafeAreaView>
   );
@@ -77,44 +70,26 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     alignItems: "stretch",
   },
-  statsCard: {
-    width: "100%",
-    backgroundColor: colors.card,
-    borderRadius: 18,
-    paddingVertical: spacing.md,
+  statsRow: {
     flexDirection: "row",
-    justifyContent: "space-around",
     alignItems: "center",
-    shadowColor: colors.shadow,
-    shadowOpacity: 1,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
-  },
-  statBlock: {
-    alignItems: "center",
-  },
-  statValue: {
-    fontSize: typography.sizes.xl,
-    color: colors.text,
-    fontWeight: typography.weights.semibold,
-  },
-  statLabel: {
     marginTop: spacing.xs,
+  },
+  statsText: {
     fontSize: typography.sizes.xs,
     color: colors.textMuted,
-    letterSpacing: 1.2,
+    letterSpacing: 0.6,
   },
-  statDivider: {
-    width: 1,
-    height: 28,
-    backgroundColor: colors.border,
+  statsDot: {
+    marginHorizontal: spacing.xs,
+    color: colors.textMuted,
   },
   gridRow: {
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    columnGap: spacing.sm,
   },
   gridItem: {
-    width: "31.5%",
+    width: "31%",
     aspectRatio: 1,
     borderRadius: 10,
     overflow: "hidden",
@@ -126,11 +101,5 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: spacing.sm,
-  },
-  footerText: {
-    textAlign: "center",
-    marginTop: spacing.lg,
-    color: colors.textMuted,
-    fontSize: typography.sizes.sm,
   },
 });

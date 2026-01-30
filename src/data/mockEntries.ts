@@ -1,5 +1,5 @@
 import { Entry, Perspective, Tone } from '../types';
-import { placeholderImage } from './placeholders';
+import { walkPlaceholderImage } from './placeholders';
 
 const titles = [
   'We walked with Mum today',
@@ -42,6 +42,14 @@ const ownerDiary: Record<Tone, string> = {
 
 const toneOrder: Tone[] = ['Attached', 'Calm', 'Reserved'];
 
+const timelineImages = [
+  require('../../assets/timeline-1.jpg'),
+  require('../../assets/timeline-2.jpg'),
+  require('../../assets/timeline-3.jpg'),
+  require('../../assets/timeline-4.jpg'),
+  require('../../assets/timeline-5.jpg'),
+];
+
 const buildEntry = (index: number): Entry => {
   const baseDate = new Date('2026-01-28T09:00:00.000Z');
   const date = new Date(baseDate.getTime() - index * 24 * 60 * 60 * 1000);
@@ -61,13 +69,15 @@ const buildEntry = (index: number): Entry => {
     title,
     preview,
     media: [
-      { id: `media-${index + 1}-1`, source: placeholderImage },
-      { id: `media-${index + 1}-2`, source: placeholderImage },
+      { id: `media-${index + 1}-1`, source: timelineImages[index] },
     ],
     diaries,
+    walkImage: index % 2 === 0 ? walkPlaceholderImage : undefined,
+    walkDistanceKm: index % 2 === 0 ? Number((1.2 + index * 0.1).toFixed(1)) : undefined,
+    walkDurationMin: index % 2 === 0 ? 16 + index : undefined,
   };
 };
 
-export const seedEntries: Entry[] = Array.from({ length: 24 }, (_, index) =>
+export const seedEntries: Entry[] = Array.from({ length: 5 }, (_, index) =>
   buildEntry(index)
 );

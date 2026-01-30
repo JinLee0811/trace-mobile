@@ -16,7 +16,7 @@ type DiaryContextValue = {
   pet: Pet;
   createEntry: (input: NewEntryInput) => Entry;
   startWalk: () => void;
-  endWalk: () => void;
+  endWalk: (summary?: { minutes: number; distanceKm: number }) => void;
   isWalking: boolean;
   pendingWalkImage: ImageSourcePropType | null;
   updatePet: (updates: Partial<Pet>) => void;
@@ -57,6 +57,7 @@ const buildEntry = (
   index: number,
   defaultTone: Tone,
   walkImage?: ImageSourcePropType,
+  walkSummary?: { minutes: number; distanceKm: number },
 ): Entry => {
   const date = new Date();
   const tone = defaultTone;
@@ -81,6 +82,8 @@ const buildEntry = (
     diaries,
     note: input.note?.trim() ? input.note : undefined,
     walkImage,
+    walkDistanceKm: walkSummary?.distanceKm,
+    walkDurationMin: walkSummary?.minutes,
   };
 };
 
@@ -93,6 +96,10 @@ export const DiaryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
   const [isWalking, setIsWalking] = useState(false);
   const [pendingWalkImage, setPendingWalkImage] = useState<ImageSourcePropType | null>(null);
+  const [pendingWalkSummary, setPendingWalkSummary] = useState<{
+    minutes: number;
+    distanceKm: number;
+  } | null>(null);
 
   const createEntry = (input: NewEntryInput) => {
     const includeWalk = !!(input.includeWalkImage && pendingWalkImage);
@@ -101,6 +108,7 @@ export const DiaryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       entries.length,
       pet.defaultTone,
       includeWalk ? (pendingWalkImage ?? undefined) : undefined,
+      includeWalk ? pendingWalkSummary ?? undefined : undefined,
     );
     const today = todayKey();
     const existingIndex = entries.findIndex((item) => item.date === today);
@@ -116,6 +124,8 @@ export const DiaryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         note: newEntry.note ?? existing.note,
         media: mergedMedia,
         walkImage: includeWalk ? newEntry.walkImage : existing.walkImage,
+        walkDistanceKm: includeWalk ? newEntry.walkDistanceKm : existing.walkDistanceKm,
+        walkDurationMin: includeWalk ? newEntry.walkDurationMin : existing.walkDurationMin,
       };
 
       setEntries((prev) => {
@@ -126,6 +136,7 @@ export const DiaryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       if (includeWalk) {
         setPendingWalkImage(null);
+        setPendingWalkSummary(null);
       }
       return updated;
     }
@@ -133,6 +144,7 @@ export const DiaryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setEntries((prev) => [newEntry, ...prev]);
     if (includeWalk) {
       setPendingWalkImage(null);
+      setPendingWalkSummary(null);
     }
     return newEntry;
   };
@@ -141,10 +153,13 @@ export const DiaryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsWalking(true);
   };
 
-  const endWalk = () => {
+  const endWalk = (summary?: { minutes: number; distanceKm: number }) => {
     setIsWalking(false);
     if (!pendingWalkImage) {
       setPendingWalkImage(walkPlaceholderImage);
+    }
+    if (!pendingWalkSummary) {
+      setPendingWalkSummary(summary ?? { minutes: 12, distanceKm: 0.8 });
     }
   };
 
@@ -163,7 +178,7 @@ export const DiaryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       pendingWalkImage,
       updatePet,
     }),
-    [entries, pet, isWalking, pendingWalkImage],
+    [entries, pet, isWalking, pendingWalkImage, pendingWalkSummary],
   );
 
   return <DiaryContext.Provider value={value}>{children}</DiaryContext.Provider>;

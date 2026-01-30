@@ -1,15 +1,13 @@
-import React, { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
-import { AppHeader } from "../components/AppHeader";
-import { EntryCard } from "../components/EntryCard";
-import { PrimaryButton } from "../components/PrimaryButton";
-import { SectionHeader } from "../components/SectionHeader";
+import { AppHeader, WalkModeCard } from "../components";
 import { useDiary } from "../store/DiaryContext";
+import { walkPlaceholderImage } from "../data/placeholders";
 import { colors, spacing, typography } from "../theme";
 import { RootStackParamList, TabParamList } from "../navigation/types";
 
@@ -18,62 +16,98 @@ type HomeNav = BottomTabNavigationProp<TabParamList, "Home">;
 export const HomeScreen = () => {
   const navigation = useNavigation<HomeNav>();
   const rootNavigation = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
-  const { entries, startWalk } = useDiary();
+  const { startWalk, endWalk, isWalking } = useDiary();
   const [sheetVisible, setSheetVisible] = useState(false);
+  const [walkStartedAt, setWalkStartedAt] = useState<number | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [walkSummary, setWalkSummary] = useState<{ minutes: number; distanceKm: number } | null>(
+    null,
+  );
 
-  const recentEntries = entries.slice(0, 2);
+  const captureImageSource = require("../../assets/home-hero.jpg");
+  const walkImageSource = { uri: "https://cdn.imweb.me/thumbnail/20230214/11225520cfc44.jpg" };
+
+  const todayLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!isWalking || !walkStartedAt) {
+      return;
+    }
+
+    const tick = () => {
+      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - walkStartedAt) / 1000)));
+    };
+
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [isWalking, walkStartedAt]);
+
+  const elapsedMinutes = Math.floor(elapsedSeconds / 60);
+  const elapsedDisplayMinutes = Math.floor(elapsedSeconds / 60)
+    .toString()
+    .padStart(2, "0");
+  const elapsedDisplaySeconds = (elapsedSeconds % 60).toString().padStart(2, "0");
+  const currentDistanceKm = Number((elapsedMinutes * 0.07).toFixed(1));
+  const elapsedDisplay = `${elapsedDisplayMinutes}:${elapsedDisplaySeconds}`;
+
+  const handleWalkStart = () => {
+    setWalkSummary(null);
+    setElapsedSeconds(0);
+    setWalkStartedAt(Date.now());
+    startWalk();
+  };
+
+  const handleWalkEnd = () => {
+    const minutes = Math.max(1, elapsedMinutes);
+    const distanceKm = Number((minutes * 0.07).toFixed(1));
+    setWalkSummary({ minutes, distanceKm });
+    setWalkStartedAt(null);
+    setElapsedSeconds(0);
+    endWalk({ minutes, distanceKm });
+  };
+
+  const handleWalkReset = () => {
+    setWalkSummary(null);
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <AppHeader title='Home' />
+        <AppHeader />
 
-        <View style={styles.captureCard}>
-          <Text style={styles.captureTitle}>Capture</Text>
-          <Text style={styles.captureSubtitle}>Keep a small moment, softly.</Text>
-          <View style={styles.captureRow}>
-            <Pressable style={styles.captureButton} onPress={() => setSheetVisible(true)}>
-              <Feather name='camera' size={20} color={colors.text} />
-              <Text style={styles.captureIconLabel}>Camera</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.captureButton, styles.captureButtonRight]}
-              onPress={() => setSheetVisible(true)}>
-              <Feather name='image' size={20} color={colors.text} />
-              <Text style={styles.captureIconLabel}>Album</Text>
-            </Pressable>
-          </View>
+        <View style={styles.heroCard}>
+          <Image source={captureImageSource} style={styles.heroImage} />
+          <View style={styles.heroOverlay} />
+          <Text style={styles.heroCaption}>Capture this moment</Text>
+          <Pressable style={styles.cameraButton} onPress={() => setSheetVisible(true)}>
+            <Feather name='camera' size={22} color={colors.textMuted} />
+          </Pressable>
         </View>
 
-        <Pressable
-          style={styles.walkModeButton}
-          onPress={() => {
-            startWalk();
-            navigation.navigate("Walk");
-          }}>
-          <View style={styles.walkModeRow}>
-            <View style={styles.walkModeIcon}>
-              <Feather name='activity' size={16} color={colors.text} />
-            </View>
-            <Text style={styles.walkModeText}>Start walk mode</Text>
-          </View>
-        </Pressable>
+        <WalkModeCard
+          isWalking={isWalking}
+          walkSummary={walkSummary}
+          walkImageSource={walkImageSource}
+          walkSummaryImageSource={walkPlaceholderImage}
+          currentDistanceKm={currentDistanceKm}
+          elapsedDisplay={elapsedDisplay}
+          onStart={handleWalkStart}
+          onEnd={handleWalkEnd}
+          onResetSummary={handleWalkReset}
+        />
 
-        <SectionHeader title='Recent' />
-        {recentEntries.map((entry) => (
-          <EntryCard
-            key={entry.id}
-            entry={entry}
-            onPress={() => rootNavigation?.navigate("EntryDetail", { entryId: entry.id })}
-          />
-        ))}
-
-        <Pressable onPress={() => navigation.navigate("Timeline")}>
-          <View style={styles.timelineLink}>
-            <Text style={styles.timelineText}>This dog's time</Text>
-            <Text style={styles.timelineStat}>128 days saved</Text>
-          </View>
-        </Pressable>
+        <View style={styles.dateRow}>
+          <Text style={styles.dateText}>{todayLabel}</Text>
+        </View>
 
         <Modal animationType='fade' transparent visible={sheetVisible}>
           <View style={styles.sheetOverlay}>
@@ -117,95 +151,59 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
   },
-  captureCard: {
-    backgroundColor: colors.card,
-    borderRadius: 20,
-    padding: spacing.lg,
-    marginBottom: spacing.xl,
+  heroCard: {
+    borderRadius: 28,
+    overflow: "hidden",
+    aspectRatio: 4 / 5,
     shadowColor: colors.shadow,
     shadowOpacity: 1,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 8 },
     elevation: 2,
-  },
-  captureTitle: {
-    fontSize: typography.sizes.lg,
-    color: colors.text,
-    fontWeight: typography.weights.semibold,
-  },
-  captureSubtitle: {
-    marginTop: spacing.xs,
-    fontSize: typography.sizes.sm,
-    color: colors.textMuted,
-    marginBottom: spacing.md,
-  },
-  captureRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  captureButton: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
-    backgroundColor: colors.background,
-  },
-  captureButtonRight: {
-    marginLeft: spacing.sm,
-  },
-  captureIconLabel: {
-    marginTop: spacing.sm,
-    fontSize: typography.sizes.sm,
-    color: colors.text,
-    fontWeight: typography.weights.medium,
-  },
-  walkModeButton: {
-    backgroundColor: colors.card,
-    borderRadius: 18,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
     marginBottom: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  walkModeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+  heroImage: {
+    width: "100%",
+    height: "100%",
   },
-  walkModeIcon: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: spacing.sm,
-    backgroundColor: colors.background,
+  heroOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.08)",
   },
-  walkModeText: {
-    fontSize: typography.sizes.sm,
-    color: colors.text,
-    fontWeight: typography.weights.medium,
-  },
-  timelineLink: {
-    marginTop: spacing.xl,
-    paddingVertical: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  timelineText: {
+  heroCaption: {
+    position: "absolute",
+    left: spacing.lg,
+    bottom: spacing.lg,
     fontSize: typography.sizes.md,
-    color: colors.text,
+    color: "#FFFFFF",
     fontWeight: typography.weights.medium,
   },
-  timelineStat: {
-    fontSize: typography.sizes.sm,
+  cameraButton: {
+    position: "absolute",
+    bottom: spacing.lg,
+    right: spacing.lg,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: colors.shadow,
+    shadowOpacity: 1,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 3,
+  },
+  dateRow: {
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    alignItems: "center",
+  },
+  dateText: {
+    fontSize: typography.sizes.xs,
     color: colors.textMuted,
-    marginTop: spacing.xs,
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
   },
   sheetOverlay: {
     flex: 1,
